@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC 204 · City Designer — From Concentric Zones to the LA School</title>
+<style>
+:root{
+  --bg:#FFFFFF; --bg2:#F7F5EF; --bg3:#F1EEE5;
+  --ink:#1F2D1F; --ink2:#6B6B6B;
+  --forest:#2C5F2D; --plum:#7A4F9E;
+  --red:#A32D2D; --green:#3B6D11; --blue:#1368CE; --gold:#854F0B; --sand:#D89E00;
+  --serif:'Cormorant Garamond',Georgia,serif; --sans:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  --border:rgba(44,95,45,0.18); --border2:rgba(44,95,45,0.32);
+  /* Zone colors */
+  --z-cbd:#1F3864;
+  --z-low:#A32D2D;
+  --z-med:#D89E00;
+  --z-high:#7A4F9E;
+  --z-ind:#3B6D11;
+  --z-tr:#1368CE;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:var(--sans);background:linear-gradient(135deg,#F5F1E6 0%,#EEEAE0 100%);min-height:100vh;padding:24px 16px;color:var(--ink);}
+.container{max-width:1100px;margin:0 auto;}
+.head{text-align:center;margin-bottom:18px;}
+.head h1{font-family:var(--serif);font-size:32px;font-weight:500;color:var(--forest);margin:0;}
+.head p{font-size:13px;color:var(--ink2);font-style:italic;margin:6px 0 0;}
+.panel{background:var(--bg);border:0.5px solid var(--border);border-radius:12px;padding:22px;box-shadow:0 2px 16px rgba(44,95,45,0.06);}
+
+.layout{display:grid;grid-template-columns:1.05fr 1fr;gap:18px;}
+@media (max-width:880px){.layout{grid-template-columns:1fr;}}
+
+/* Grid */
+.grid-wrap{display:flex;flex-direction:column;}
+.grid-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.grid-row h2{font-family:var(--serif);font-size:18px;color:var(--forest);margin:0;font-weight:500;}
+.grid-row .hint{font-size:11px;color:var(--ink2);font-style:italic;}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;background:#FBF9F2;padding:8px;border-radius:10px;border:0.5px solid var(--border);}
+.cell{aspect-ratio:1/1;background:#fff;border:1px solid var(--border2);border-radius:5px;cursor:pointer;font-size:9px;text-transform:uppercase;letter-spacing:0.04em;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all 0.15s;font-family:inherit;text-shadow:0 1px 2px rgba(0,0,0,0.4);}
+.cell:hover{transform:scale(1.05);}
+.cell[data-z=""]{background:#fff;color:var(--ink2);text-shadow:none;font-weight:400;font-size:14px;}
+.cell[data-z="cbd"]{background:var(--z-cbd);}
+.cell[data-z="low"]{background:var(--z-low);}
+.cell[data-z="med"]{background:var(--z-med);}
+.cell[data-z="high"]{background:var(--z-high);}
+.cell[data-z="ind"]{background:var(--z-ind);}
+.cell[data-z="tr"]{background:var(--z-tr);}
+
+/* Palette */
+.palette{margin-top:10px;}
+.palette-label{font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:5px;font-weight:600;}
+.palette-row{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}
+.tool{padding:8px 4px;background:#fff;border:1px solid var(--border);border-radius:6px;cursor:pointer;font-family:inherit;font-size:10px;color:var(--ink);text-align:center;line-height:1.2;transition:all 0.15s;}
+.tool .sw{display:block;width:100%;height:14px;border-radius:3px;margin-bottom:4px;}
+.tool.active{border-width:2px;font-weight:700;border-color:var(--forest);}
+.tool[data-z="cbd"] .sw{background:var(--z-cbd);}
+.tool[data-z="low"] .sw{background:var(--z-low);}
+.tool[data-z="med"] .sw{background:var(--z-med);}
+.tool[data-z="high"] .sw{background:var(--z-high);}
+.tool[data-z="ind"] .sw{background:var(--z-ind);}
+.tool[data-z="tr"] .sw{background:var(--z-tr);}
+.tool[data-z=""] .sw{background:#fff;border:1px solid #ccc;}
+
+/* Controls */
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.btn{padding:8px 14px;background:transparent;border:0.5px solid var(--border2);border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--ink);}
+.btn:hover{background:var(--bg2);}
+.btn-primary{background:var(--forest);color:#fff;border-color:var(--forest);}
+.btn-primary:hover{background:#234A24;}
+
+/* Scoring panel */
+.scores h2{font-family:var(--serif);font-size:18px;color:var(--forest);margin:0 0 10px;font-weight:500;}
+.score-row{margin-bottom:11px;background:var(--bg2);border-radius:8px;padding:10px 12px;}
+.score-row.top{background:linear-gradient(135deg,#EAF3DE,#FAEEDA);border:1px solid var(--green);}
+.score-row .top-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px;}
+.score-row .name{font-family:var(--serif);font-size:14px;color:var(--forest);font-weight:600;}
+.score-row.top .name{color:var(--green);}
+.score-row .val{font-size:18px;font-weight:700;color:var(--ink);}
+.score-row .desc{font-size:11px;color:var(--ink2);line-height:1.5;margin:3px 0 5px;}
+.score-row .bar{height:6px;background:#E5DFCC;border-radius:100px;overflow:hidden;}
+.score-row .fill{height:100%;background:var(--forest);transition:width 0.4s;}
+.score-row.top .fill{background:var(--green);}
+
+/* Verdict */
+.verdict{background:#E6F1FB;border-left:3px solid var(--blue);border-radius:6px;padding:10px 14px;font-size:12px;line-height:1.55;margin-top:14px;color:#0C447C;}
+.verdict strong{color:#0C447C;}
+
+/* Presets */
+.presets{margin-top:18px;padding-top:14px;border-top:1px dashed var(--border2);}
+.presets h3{font-family:var(--serif);font-size:16px;color:var(--forest);margin:0 0 6px;font-weight:500;}
+.presets p{font-size:12px;color:var(--ink2);margin:0 0 8px;font-style:italic;}
+.preset-row{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}
+.preset{padding:8px 11px;background:var(--bg);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-family:inherit;font-size:11px;color:var(--ink);text-align:left;line-height:1.4;}
+.preset:hover{background:var(--bg2);border-color:var(--forest);}
+.preset .pn{font-weight:700;display:block;margin-bottom:2px;color:var(--forest);font-family:var(--serif);font-size:13px;}
+
+.footer{text-align:center;font-size:11px;color:var(--ink2);margin-top:18px;font-style:italic;}
+
+.intro{background:var(--bg2);padding:12px 14px;border-radius:8px;font-size:13px;line-height:1.6;margin-bottom:14px;}
+.intro strong{color:var(--forest);}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="head">
+<h1>City Designer</h1>
+<p>SOC 204 · Chapter 6 simulation · Place zones on a 6×6 city · Score yourself against the four ecological models + the LA School</p>
+</div>
+
+<div class="panel">
+<div class="intro">
+<strong>How to play:</strong> Click a zone type in the palette below the grid, then click cells on the grid to paint them. Your city is scored in real time against five spatial models from Chapter 6. The model that best fits YOUR layout lights up green. Try the preset cities at the bottom to see what classic patterns look like.
+</div>
+
+<div class="layout">
+
+<!-- Left: grid + palette -->
+<div class="grid-wrap">
+  <div class="grid-row">
+    <h2>Your city · 6×6 grid</h2>
+    <div class="hint">center of city = the middle 2×2</div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="palette">
+    <div class="palette-label">Pick a zone, then click cells to paint</div>
+    <div class="palette-row" id="palette"></div>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="clearGrid()">↺ Clear grid</button>
+    <button class="btn" onclick="randomFill()">🎲 Random fill</button>
+    <button class="btn-primary btn" onclick="scoreAll()">🔁 Recompute scores</button>
+  </div>
+</div>
+
+<!-- Right: scores -->
+<div class="scores">
+  <h2>How your city scores</h2>
+  <div id="scorelist"></div>
+  <div class="verdict" id="verdict">Place a few zones to see scores update. Try CBD in the center, low-income around it, then watch the Burgess score climb.</div>
+
+  <div class="presets">
+    <h3>Try a preset</h3>
+    <p>Load a classic city to see what each model looks like in practice. Then modify and watch the scores shift.</p>
+    <div class="preset-row">
+      <button class="preset" onclick="loadPreset('chicago')"><span class="pn">1925 Chicago (Burgess)</span>Concentric rings: CBD center, slums next, workers, then high-income outer ring</button>
+      <button class="preset" onclick="loadPreset('sf')"><span class="pn">San Francisco (Hoyt)</span>CBD with high-income wedge running up Nob Hill</button>
+      <button class="preset" onclick="loadPreset('houston')"><span class="pn">Modern Houston (Harris &amp; Ullman)</span>CBD + medical district + petrochemical cluster — multiple nuclei</button>
+      <button class="preset" onclick="loadPreset('la')"><span class="pn">Los Angeles (Vance / LA School)</span>Multiple realms with no dominant center</button>
+      <button class="preset" onclick="loadPreset('newark')"><span class="pn">Newark, NJ (mixed)</span>Downtown CBD, Ironbound industrial east, Forest Hill high north</button>
+      <button class="preset" onclick="loadPreset('nyc')"><span class="pn">NYC region (Vance realms)</span>Manhattan CBD + Brooklyn + Jersey City + Queens nuclei</button>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<p class="footer">SOC 204 Urban Sociology · Summer I 2026 · Essex County College · Models from Macionis &amp; Parrillo Chapter 6: Burgess 1925, Hoyt 1939, Harris &amp; Ullman 1945, Vance 1964, Banham 1973 / LA School. Scoring is illustrative — it shows which model best fits your spatial pattern but is not a peer-reviewed classification.</p>
+
+<script>
+// ===== Setup =====
+const ZONES = [
+  {key:'', name:'Erase', short:'Erase'},
+  {key:'cbd', name:'Central Business District', short:'CBD'},
+  {key:'low', name:'Low-income residential', short:'Low-inc'},
+  {key:'med', name:'Med-income residential', short:'Med-inc'},
+  {key:'high', name:'High-income residential', short:'High-inc'},
+  {key:'ind', name:'Industrial', short:'Industry'},
+  {key:'tr', name:'Transit hub', short:'Transit'}
+];
+let active = 'cbd';
+let grid = []; // 6x6 array of strings
+
+const MODELS = [
+  {key:'burgess', name:'Burgess (1925) — Concentric Zones',
+   desc:'CBD at the center, then a zone in transition, workers, residential, then commuters. Rewards layouts that ring outward by income.'},
+  {key:'hoyt', name:'Hoyt (1939) — Sector Model',
+   desc:'Pie-shaped sectors radiating from the center, often following topography or transit. Rewards layouts where each income level clusters in a different direction.'},
+  {key:'hu', name:'Harris &amp; Ullman (1945) — Multiple Nuclei',
+   desc:'Multiple specialized centers (a main CBD plus separate industrial, residential nuclei). Rewards 2+ CBDs and clear specialized clusters.'},
+  {key:'vance', name:'Vance (1964) — Urban Realms',
+   desc:'Several self-sufficient "mini-cities" linked into a megaregion. Rewards 3+ mixed-use clusters separated from each other.'},
+  {key:'la', name:'LA School — Postmodern',
+   desc:'Fragmented, decentered, mixed-up. Rewards layouts with no dominant center and many different zones interleaved.'}
+];
+
+// ===== Grid build =====
+function buildGrid(){
+  grid = Array.from({length:6},()=>Array(6).fill(''));
+  const g = document.getElementById('grid');
+  g.innerHTML='';
+  for(let r=0;r<6;r++){
+    for(let c=0;c<6;c++){
+      const b = document.createElement('button');
+      b.className='cell';
+      b.dataset.z='';
+      b.dataset.r=r; b.dataset.c=c;
+      b.textContent='+';
+      b.onclick = function(){ paintCell(r,c); };
+      g.appendChild(b);
+    }
+  }
+}
+function buildPalette(){
+  const p = document.getElementById('palette');
+  p.innerHTML='';
+  ZONES.forEach(z=>{
+    const b = document.createElement('button');
+    b.className='tool' + (z.key===active?' active':'');
+    b.dataset.z = z.key;
+    b.innerHTML='<span class="sw"></span>'+z.short;
+    b.onclick = function(){ setActive(z.key); };
+    p.appendChild(b);
+  });
+}
+function setActive(key){
+  active = key;
+  document.querySelectorAll('.tool').forEach(t=>t.classList.toggle('active', t.dataset.z===key));
+}
+function paintCell(r,c){
+  grid[r][c] = active;
+  const cell = document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+  cell.dataset.z = active;
+  const z = ZONES.find(z=>z.key===active);
+  cell.textContent = active==='' ? '+' : z.short;
+  scoreAll();
+}
+function clearGrid(){
+  for(let r=0;r<6;r++)for(let c=0;c<6;c++) grid[r][c]='';
+  document.querySelectorAll('.cell').forEach(el=>{
+    el.dataset.z=''; el.textContent='+';
+  });
+  scoreAll();
+}
+function randomFill(){
+  const pool = ['cbd','low','med','high','ind','tr'];
+  for(let r=0;r<6;r++)for(let c=0;c<6;c++){
+    if(Math.random()<0.75) grid[r][c]=pool[Math.floor(Math.random()*pool.length)];
+    else grid[r][c]='';
+    const cell = document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+    cell.dataset.z = grid[r][c];
+    const z = ZONES.find(z=>z.key===grid[r][c]);
+    cell.textContent = grid[r][c]==='' ? '+' : z.short;
+  }
+  scoreAll();
+}
+
+// ===== Scoring =====
+function placedCells(){
+  const out=[];
+  for(let r=0;r<6;r++)for(let c=0;c<6;c++){
+    if(grid[r][c]) out.push({r:r,c:c,z:grid[r][c]});
+  }
+  return out;
+}
+function distFromCenter(r,c){
+  // center at (2.5, 2.5)
+  return Math.sqrt((r-2.5)*(r-2.5)+(c-2.5)*(c-2.5));
+}
+function angleFromCenter(r,c){
+  // returns 0..2π
+  let a = Math.atan2(r-2.5, c-2.5);
+  if(a<0) a+=2*Math.PI;
+  return a;
+}
+
+// Burgess: expected zone by distance ring
+// Ring 0 (dist <1.5): CBD
+// Ring 1 (1.5-2.5): low or ind (zone in transition)
+// Ring 2 (2.5-3.5): med (workingmen's homes)
+// Ring 3 (>3.5): high (residential / commuter)
+function scoreBurgess(){
+  const cells = placedCells();
+  if(cells.length===0) return 0;
+  let match=0;
+  cells.forEach(c=>{
+    const d = distFromCenter(c.r,c.c);
+    let expected;
+    if(d<1.5) expected=['cbd','tr'];
+    else if(d<2.5) expected=['low','ind'];
+    else if(d<3.5) expected=['med','ind'];
+    else expected=['high','med'];
+    if(expected.includes(c.z)) match++;
+  });
+  return Math.round((match/cells.length)*100);
+}
+
+// Hoyt: zones cluster by angle from center (pie sectors)
+// Divide into 4 quadrants by angle, check if income zones segregate
+function scoreHoyt(){
+  const cells = placedCells();
+  if(cells.length<6) return 0;
+  const quadrants = [[],[],[],[]];
+  cells.forEach(c=>{
+    if(c.z==='cbd' || c.z==='tr') return;
+    const a = angleFromCenter(c.r,c.c);
+    const q = Math.floor(a/(Math.PI/2)) % 4;
+    quadrants[q].push(c.z);
+  });
+  // Score = average dominance (% of most-common zone in each quadrant)
+  let total=0, qcount=0;
+  quadrants.forEach(q=>{
+    if(q.length===0) return;
+    const counts={};
+    q.forEach(z=>counts[z]=(counts[z]||0)+1);
+    const max = Math.max(...Object.values(counts));
+    total += max/q.length;
+    qcount++;
+  });
+  if(qcount===0) return 0;
+  // Bonus for CBD being near center
+  const cbds = cells.filter(c=>c.z==='cbd');
+  let cbdCenterBonus = 0;
+  if(cbds.length>0){
+    const avgDist = cbds.reduce((s,c)=>s+distFromCenter(c.r,c.c),0)/cbds.length;
+    cbdCenterBonus = Math.max(0, (2.5 - avgDist)/2.5) * 15;
+  }
+  return Math.round(Math.min(100, (total/qcount)*85 + cbdCenterBonus));
+}
+
+// Harris & Ullman: multiple specialized centers
+// Count distinct CBD clusters; bonus for industrial clusters far from CBD
+function scoreHU(){
+  const cells = placedCells();
+  if(cells.length<6) return 0;
+  // Find connected components of CBD cells
+  const cbdCells = cells.filter(c=>c.z==='cbd');
+  const cbdClusters = countClusters(cbdCells);
+  // Find industrial clusters
+  const indCells = cells.filter(c=>c.z==='ind');
+  const indClusters = countClusters(indCells);
+  // Multiple nuclei = 2+ CBD clusters OR (1 CBD + 1+ industrial cluster well-separated)
+  let score = 0;
+  if(cbdClusters >= 2) score += 50;
+  else if(cbdClusters === 1) score += 20;
+  if(indClusters >= 1 && cbdClusters >= 1){
+    // Check separation between industrial and CBD
+    const cbdCentroid = centroid(cbdCells);
+    const indCentroid = centroid(indCells);
+    const sep = Math.sqrt(Math.pow(cbdCentroid[0]-indCentroid[0],2)+Math.pow(cbdCentroid[1]-indCentroid[1],2));
+    if(sep>=2) score += 25;
+    else if(sep>=1) score += 15;
+  }
+  // Bonus for transit hubs as additional nuclei
+  if(cells.filter(c=>c.z==='tr').length>=2) score += 10;
+  // Bonus for high-income clusters separate from low-income
+  const highCells = cells.filter(c=>c.z==='high');
+  const lowCells = cells.filter(c=>c.z==='low');
+  if(highCells.length>=2 && lowCells.length>=2){
+    const hc = centroid(highCells); const lc = centroid(lowCells);
+    const sep = Math.sqrt(Math.pow(hc[0]-lc[0],2)+Math.pow(hc[1]-lc[1],2));
+    if(sep>=2.5) score += 15;
+    else if(sep>=1.5) score += 8;
+  }
+  return Math.min(100, score);
+}
+
+// Vance: large mixed-use realms, separated from each other
+function scoreVance(){
+  const cells = placedCells();
+  if(cells.length<10) return 0;
+  // Find connected components of ALL placed cells (any zone)
+  const allClusters = findClusters(cells);
+  // Count clusters of size 3+
+  const bigClusters = allClusters.filter(c=>c.length>=3);
+  let score = 0;
+  if(bigClusters.length >= 3) score += 40;
+  else if(bigClusters.length === 2) score += 25;
+  // Each big cluster should have mixed zones (3+ distinct types)
+  let mixedClusters = 0;
+  bigClusters.forEach(cluster=>{
+    const types = new Set(cluster.map(c=>c.z));
+    if(types.size>=3) mixedClusters++;
+  });
+  score += mixedClusters * 15;
+  // Bonus for total cell coverage (a realms city is well-developed)
+  if(cells.length>=20) score += 15;
+  return Math.min(100, score);
+}
+
+// LA School: high fragmentation, no dominant center, varied zones
+function scoreLA(){
+  const cells = placedCells();
+  if(cells.length<8) return 0;
+  // Variety: how many distinct zone types
+  const types = new Set(cells.map(c=>c.z));
+  let score = types.size * 12; // up to 72 for 6 types
+  // Fragmentation: how dispersed are zones of each type?
+  // High score if same-type cells are NOT clustered
+  let dispScore = 0;
+  ['cbd','low','med','high','ind'].forEach(z=>{
+    const zCells = cells.filter(c=>c.z===z);
+    if(zCells.length<2) return;
+    const clusters = countClusters(zCells);
+    // More clusters per zone = more LA-like
+    dispScore += Math.min(2, clusters-1) * 4;
+  });
+  score += dispScore;
+  // Penalty if CBD is super-concentrated in center (that's Burgess-like)
+  const cbdCells = cells.filter(c=>c.z==='cbd');
+  if(cbdCells.length>0){
+    const avgDist = cbdCells.reduce((s,c)=>s+distFromCenter(c.r,c.c),0)/cbdCells.length;
+    if(avgDist<1) score -= 15;
+  }
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+// Helpers
+function findClusters(cells){
+  // 4-connected components on the grid restricted to placed cells
+  const cellMap = {};
+  cells.forEach(c=>{ cellMap[c.r+','+c.c]=c; });
+  const visited = {};
+  const clusters = [];
+  cells.forEach(c=>{
+    const key = c.r+','+c.c;
+    if(visited[key]) return;
+    const cluster = [];
+    const stack = [c];
+    while(stack.length){
+      const cur = stack.pop();
+      const k = cur.r+','+cur.c;
+      if(visited[k]) continue;
+      visited[k] = true;
+      cluster.push(cur);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{
+        const nk = (cur.r+d[0])+','+(cur.c+d[1]);
+        if(cellMap[nk] && !visited[nk]) stack.push(cellMap[nk]);
+      });
+    }
+    clusters.push(cluster);
+  });
+  return clusters;
+}
+function countClusters(cells){ return findClusters(cells).length; }
+function centroid(cells){
+  if(cells.length===0) return [2.5,2.5];
+  const r = cells.reduce((s,c)=>s+c.r,0)/cells.length;
+  const c = cells.reduce((s,cc)=>s+cc.c,0)/cells.length;
+  return [r,c];
+}
+
+// ===== Render scores =====
+function scoreAll(){
+  const scores = [
+    {m:MODELS[0], v:scoreBurgess()},
+    {m:MODELS[1], v:scoreHoyt()},
+    {m:MODELS[2], v:scoreHU()},
+    {m:MODELS[3], v:scoreVance()},
+    {m:MODELS[4], v:scoreLA()}
+  ];
+  const top = scores.reduce((a,b)=>b.v>a.v?b:a, scores[0]);
+  const out = document.getElementById('scorelist');
+  out.innerHTML = '';
+  scores.forEach(s=>{
+    const isTop = (s.m.key===top.m.key && top.v>0);
+    const div = document.createElement('div');
+    div.className = 'score-row' + (isTop?' top':'');
+    div.innerHTML = '<div class="top-row"><span class="name">'+s.m.name+'</span><span class="val">'+s.v+'</span></div>'+
+      '<div class="desc">'+s.m.desc+'</div>'+
+      '<div class="bar"><div class="fill" style="width:'+s.v+'%"></div></div>';
+    out.appendChild(div);
+  });
+  // Verdict
+  const placed = placedCells().length;
+  let verdict = '';
+  if(placed===0){
+    verdict = 'Place a few zones to see scores update. Try CBD in the center, low-income around it, then watch the Burgess score climb.';
+  } else if(placed<8){
+    verdict = 'Place at least 8 cells to get meaningful scores. Pick a strategy: rings (Burgess), pie slices (Hoyt), separate centers (Harris &amp; Ullman), or scattered chaos (LA School).';
+  } else if(top.v<35){
+    verdict = '<strong>Your layout doesn\'t fit any model strongly yet.</strong> That\'s actually realistic — most real cities are messy. Try shifting your CBD to the center, or clustering same-income cells together to push one model\'s score up.';
+  } else {
+    verdict = '<strong>Best fit: '+top.m.name+' ('+top.v+'/100).</strong> Try the preset cities below to see how this same model plays out for a real city. Then modify ONE thing on your grid and watch which score moves most.';
+  }
+  document.getElementById('verdict').innerHTML = verdict;
+}
+
+// ===== Presets =====
+const PRESETS = {
+  // 6x6 layouts: rows top to bottom
+  chicago: [
+    ['high','high','med','med','high','high'],
+    ['high','med', 'low', 'low', 'med', 'high'],
+    ['med', 'low', 'cbd','cbd', 'low', 'med'],
+    ['med', 'low', 'cbd','cbd', 'low', 'med'],
+    ['high','med', 'low', 'low', 'med', 'high'],
+    ['high','high','med', 'med', 'high','high']
+  ],
+  sf: [
+    ['high','high','high','med','med','med'],
+    ['high','high','med','med','low','low'],
+    ['high','high','cbd','tr', 'low','low'],
+    ['med', 'med', 'cbd','cbd','low','ind'],
+    ['med', 'low', 'low','ind','ind','ind'],
+    ['low', 'low', 'ind','ind','ind','ind']
+  ],
+  houston: [
+    ['med', 'med', '',    'high','high','high'],
+    ['med', 'cbd', 'cbd', 'med', 'high','high'],
+    ['low', 'cbd', 'tr',  'med', 'med', 'med'],
+    ['low', 'low', 'low', 'med', 'cbd', 'cbd'],
+    ['ind', 'ind', '',    'low', 'cbd', 'tr'],
+    ['ind', 'ind', 'ind', '',    'low', 'med']
+  ],
+  la: [
+    ['high','high','',   'cbd','med','med'],
+    ['med', 'high','',   'cbd','med','low'],
+    ['',    '',    'ind','tr', '',    ''],
+    ['cbd', 'cbd', '',   '',   'cbd', 'cbd'],
+    ['med', 'low', 'tr', 'ind','low', 'med'],
+    ['low', 'low', '',   'ind','med', 'high']
+  ],
+  newark: [
+    ['high','high','med','med','low','low'],
+    ['high','med', 'med','low','low','low'],
+    ['med', 'cbd', 'cbd','tr', 'ind','ind'],
+    ['med', 'cbd', 'low','low','ind','ind'],
+    ['low', 'low', 'low','ind','ind','ind'],
+    ['low', 'med', 'ind','ind','ind','']
+  ],
+  nyc: [
+    ['med', 'high','high','',    'med', 'low'],
+    ['med', 'cbd', 'cbd', 'tr',  'med', 'low'],
+    ['low', 'cbd', 'cbd', 'cbd', 'low', 'ind'],
+    ['',    'tr',  'cbd', 'med', 'low', 'ind'],
+    ['med', 'cbd', 'med', 'med', 'low', 'ind'],
+    ['med', 'cbd', 'low', 'low', 'ind', 'ind']
+  ]
+};
+function loadPreset(name){
+  const p = PRESETS[name]; if(!p) return;
+  for(let r=0;r<6;r++)for(let c=0;c<6;c++){
+    grid[r][c] = p[r][c];
+    const cell = document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]');
+    cell.dataset.z = grid[r][c];
+    const z = ZONES.find(z=>z.key===grid[r][c]);
+    cell.textContent = grid[r][c]==='' ? '+' : z.short;
+  }
+  scoreAll();
+}
+
+// ===== Init =====
+buildGrid();
+buildPalette();
+scoreAll();
+</script>
+</body>
+</html>
